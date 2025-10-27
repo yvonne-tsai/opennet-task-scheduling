@@ -10,7 +10,9 @@ import java.util.List;
 @Data
 @Builder
 @AllArgsConstructor
-public class ListDTO<T> implements Serializable {
+public class PageDTO<T> implements Serializable {
 
     private List<T> list;
+
+
 }

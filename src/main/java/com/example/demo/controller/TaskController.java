@@ -31,7 +31,7 @@ public class TaskController {
 
     @DeleteMapping("/{taskId}")
     public ResponseEntity<Void> deleteTaskById(@PathVariable("taskId") final String taskId) {
-        taskService.deleteTaskByTaskId(taskId);
+        taskService.cancelTaskByTaskId(taskId);
         return ResponseEntity.ok().build();
     }
 

@@ -1,7 +1,7 @@
 package com.example.demo.service;
 
 import com.example.demo.dto.CreateTaskRequestDTO;
-import com.example.demo.dto.ListDTO;
+import com.example.demo.dto.PageDTO;
 import com.example.demo.dto.TaskDTO;
 import com.example.demo.dto.TaskPayloadDTO;
 import com.example.demo.enums.ErrorEnum;
@@ -31,7 +31,7 @@ public class TaskService {
      */
     public void createTask(final CreateTaskRequestDTO requestDTO){
         // check duplicated taskId
-        if (taskRepository.existsTasksByTaskId(requestDTO.getTaskId())) {
+        if (taskRepository.existsByTaskId(requestDTO.getTaskId())) {
             throw new BusinessException(ErrorEnum.DUPLICATED_TASK_ID);
         }
 
@@ -65,18 +65,22 @@ public class TaskService {
     }
 
     /**
-     * delete task by taskId
+     * cancel task by taskId
      */
-    public void deleteTaskByTaskId(final String taskId){
+    public void cancelTaskByTaskId(final String taskId){
         Task task = taskRepository.findByTaskId(taskId).orElseThrow(() -> new BusinessException(ErrorEnum.TASK_NOT_FOUND));
+        if (!TaskStatusEnum.PENDING.equals(task.getStatus())) {
+            throw new BusinessException(ErrorEnum.ONLY_ALLOW_TO_CANCEL_PENDING_TASK);
+        }
         task.setStatus(TaskStatusEnum.CANCELLED);
         taskRepository.save(task);
+        redisService.removePendingTask(taskId);
     }
 
     /**
      * query tasks by status
      */
-    public ListDTO<TaskDTO> queryTasksByStatus(final TaskStatusEnum status){
+    public PageDTO<TaskDTO> queryTasksByStatus(final TaskStatusEnum status){
         List<Task> tasks = taskRepository.findByStatus(status);
         List<TaskDTO> taskDTO = tasks.stream().map(task -> TaskDTO.builder()
                 .taskId(task.getTaskId())
@@ -85,6 +89,8 @@ public class TaskService {
                 .payload(objectMapper.convertValue(task.getPayload(), TaskPayloadDTO.class))
                 .build()).toList();
 
-        return new ListDTO<>(taskDTO);
+        return PageDTO.<TaskDTO> builder()
+                .list(taskDTO)
+                .build();
     }
 }
